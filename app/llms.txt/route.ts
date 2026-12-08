@@ -44,7 +44,7 @@ Every \`tools/call\` names your platform's UCP profile, an \`https\` URL, in \`m
 
 Cart lines name variant IDs from the catalog tools. A cart's or checkout's \`id\` is what gives access to it: keep the one in the latest response and share it with no one.
 
-Payment always happens in the shopper's browser. \`create_checkout\` and \`complete_checkout\` answer \`requires_escalation\` with a \`continue_url\`; give it to the shopper, and it opens the storefront's checkout with the cart's items and discount codes. The link works for 15 minutes and each response carries a new one. The endpoint places no orders and has no order tools.`
+Payment always happens in the shopper's browser. \`create_checkout\` and \`complete_checkout\` answer \`requires_escalation\` with a \`continue_url\`; give it to the shopper, and it puts the cart's items and discount codes in the shopper's own cart and opens the storefront's checkout. The link works for 15 minutes and each response carries a new one. The endpoint places no orders, has no order tools, and does not report whether the shopper ordered.`
     : "Carts and checkout are available to shoppers on the storefront pages. This storefront has no agent endpoint for search, carts, or checkout; link shoppers to the product page to buy.";
 
   return new Response(

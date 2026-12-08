@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: "Open your assistant's cart",
 };
 
-// Where a link from an assistant lands when the browser already has a cart or an account session, or when the link no longer works. The link's token is in a cookie, never in this page's URL.
+// Where a link from an assistant lands when the browser's cart already holds other items, or when the link no longer works. The link's token is in a cookie, never in this page's URL.
 export default function HandoffPage() {
   if (!isUcpEnabled()) notFound();
   return (
@@ -41,8 +41,8 @@ async function HandoffPrompt() {
       <>
         <h1 className="text-3xl md:text-4xl">This link has expired</h1>
         <p className="text-muted-foreground text-sm">
-          A checkout link from an assistant works for 15 minutes, and stops working once its cart is
-          ordered or canceled. Ask your assistant for a new link. Nothing in this browser was
+          A checkout link from an assistant works for 15 minutes, and stops working once the
+          assistant cancels its cart. Ask your assistant for a new link. Nothing in this browser was
           changed.
         </p>
         <div className="flex flex-wrap gap-3">
@@ -58,17 +58,13 @@ async function HandoffPrompt() {
   return (
     <>
       <h1 className="text-3xl md:text-4xl">Open the cart your assistant built?</h1>
-      <p className="text-muted-foreground text-sm">
-        {prompt === "signed-in"
-          ? "You are signed in, and the assistant's cart belongs to a guest session. Opening it signs you out in this browser. Sign in again afterwards and its items join the cart on your account."
-          : "This replaces your current cart."}
-      </p>
+      <p className="text-muted-foreground text-sm">This replaces your current cart.</p>
       <form action={UCP_HANDOFF_PATH} className="flex flex-wrap gap-3" method="post">
         <Button name="decision" type="submit" value="open">
-          {prompt === "signed-in" ? "Sign out and open the cart" : "Open the assistant's cart"}
+          Open the assistant's cart
         </Button>
         <Button name="decision" type="submit" value="keep" variant="outline">
-          {prompt === "signed-in" ? "Stay signed in" : "Keep my cart"}
+          Keep my cart
         </Button>
       </form>
     </>

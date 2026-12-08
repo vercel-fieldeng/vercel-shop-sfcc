@@ -221,18 +221,6 @@ export async function deleteBasket(token: string, basketId: string): Promise<voi
   );
 }
 
-// Sets the email the basket's order will be confirmed to.
-export async function setBasketCustomerEmail(
-  token: string,
-  basketId: string,
-  email: string,
-  locale?: CommerceLocale,
-): Promise<SfccBasket> {
-  return sfccShopperFetch<SfccBasket>(token, "PUT", basketPath(basketId, "/customer", locale), {
-    email,
-  });
-}
-
 export async function fetchShippingMethods(
   token: string,
   basketId: string,

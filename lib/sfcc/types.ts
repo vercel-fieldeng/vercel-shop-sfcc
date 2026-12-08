@@ -226,6 +226,8 @@ export interface SfccCouponItem {
 
 export interface SfccBasketItem {
   basePrice?: number;
+  /** True for a line a promotion gives away. */
+  bonusProductLineItem?: boolean;
   itemId: string;
   /** The line before any discount. */
   price?: number;

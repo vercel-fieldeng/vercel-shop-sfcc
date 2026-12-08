@@ -129,14 +129,6 @@ export async function getShopperSession(
   return fromTokens(created);
 }
 
-// The session a refresh token keeps open, with a new access token and the cookies that hold both, for a caller that carries the refresh token somewhere other than the shopper's cookies. Undefined when SFCC no longer accepts the token.
-export async function resumeShopperSession(
-  refreshToken: string,
-): Promise<ShopperSession | undefined> {
-  const refreshed = await requestSfccToken(refreshToken);
-  return refreshed ? fromTokens(refreshed) : undefined;
-}
-
 // The registered customer a request's access token names, without a network call.
 export function readCustomerId(cookieHeader: string | null | undefined): string | undefined {
   const accessToken = readCookie(cookieHeader, ACCESS_COOKIE);

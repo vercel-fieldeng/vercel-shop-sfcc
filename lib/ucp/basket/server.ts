@@ -7,12 +7,7 @@ import type { CommerceLocale } from "@/lib/config/types";
 import type { ProductDetails } from "@/lib/product/types";
 import { SfccRequestError } from "@/lib/sfcc/client/server";
 import { getMarketCurrency } from "@/lib/sfcc/market";
-import {
-  deleteBasket,
-  ensureBasket,
-  fetchBasket,
-  setBasketCustomerEmail,
-} from "@/lib/sfcc/operations/baskets/server";
+import { deleteBasket, ensureBasket, fetchBasket } from "@/lib/sfcc/operations/baskets/server";
 import { setBasketCoupons } from "@/lib/sfcc/operations/coupons/server";
 import { fetchProductsById } from "@/lib/sfcc/operations/products/server";
 import { toSfccCartError } from "@/lib/sfcc/transforms/cart-error";
@@ -329,49 +324,6 @@ export async function replaceCodes(session: BasketSession, codes: string[]): Pro
   return messages;
 }
 
-// Sets the email the order is confirmed to, so the storefront's checkout opens with it filled in. Text that is not an address is reported and not sent.
-export async function setBuyerEmail(
-  session: BasketSession,
-  email: string | undefined,
-): Promise<UcpMessage[]> {
-  if (!email) return [];
-  if (!z.email().safeParse(email).success) {
-    return [
-      {
-        code: "invalid_email",
-        content: "buyer.email is not an email address.",
-        path: "$.buyer.email",
-        severity: "recoverable",
-        type: "error",
-      },
-    ];
-  }
-  try {
-    session.basket = await setBasketCustomerEmail(
-      session.accessToken,
-      session.basket.basketId,
-      email,
-      session.market,
-    );
-    return [];
-  } catch (error) {
-    if (isGone(error)) {
-      forgetGuestSession(session.sealed.r);
-      throw new BasketGoneError();
-    }
-    if (!isRefusal(error)) throw error;
-    return [
-      {
-        code: "invalid_email",
-        content: "The store did not accept buyer.email.",
-        path: "$.buyer.email",
-        severity: "recoverable",
-        type: "error",
-      },
-    ];
-  }
-}
-
 async function reloadBasket(session: BasketSession): Promise<void> {
   const basket = await fetchBasket(session.accessToken, session.basket.basketId, session.market);
   if (!basket) throw new BasketGoneError();
@@ -398,7 +350,7 @@ export async function createBasketSession(
   return { accessToken: guest.accessToken, basket, id: seal(purpose, sealed), market, sealed };
 }
 
-// The basket an ID stands for, read as the guest it belongs to. Undefined when the ID does not open, the guest's session has ended, or the basket is gone: ordered, canceled, or expired.
+// The basket an ID stands for, read as the guest it belongs to. Undefined when the ID does not open, the guest's session has ended, or the basket is gone: canceled or expired. A buyer orders from a copy of their own, so an agent's basket is never ordered.
 export async function openBasketSession(
   purpose: SealPurpose,
   id: string,

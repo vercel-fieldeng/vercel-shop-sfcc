@@ -7,9 +7,9 @@ export const UCP_VERSION = "2026-08-25";
 
 export const UCP_PROFILE_PATH = "/.well-known/ucp";
 export const UCP_MCP_PATH = "/api/ucp/mcp";
-// Where a continue_url points: the route that hands an agent's basket to the buyer's browser.
+// Where a continue_url points: the route that copies an agent's basket into the cart of whoever opens it.
 export const UCP_HANDOFF_PATH = "/api/ucp/handoff";
-// The page that asks before an agent's basket replaces the cart or the account session a browser already has.
+// The page that asks before an agent's basket replaces the items a browser's cart already holds.
 export const UCP_HANDOFF_CONFIRM_PATH = "/checkout/handoff";
 
 const UCP_PUBLISHED = `https://ucp.dev/${UCP_VERSION}`;

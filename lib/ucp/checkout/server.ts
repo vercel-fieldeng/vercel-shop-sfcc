@@ -13,7 +13,6 @@ import {
   replaceCodes,
   replaceLines,
   screenLines,
-  setBuyerEmail,
   sharedRequestShape,
 } from "@/lib/ucp/basket/server";
 import { invalidParams } from "@/lib/ucp/errors";
@@ -72,12 +71,21 @@ function hasDiscounts({ active }: UcpToolContext): boolean {
   return active.has("dev.ucp.shopping.discount");
 }
 
-// What a request sent that this endpoint does not take: an address or shipping option, a payment instrument, or codes without the discount extension. Each is left out and named.
+// What a request sent that this endpoint does not take: the buyer's email, an address or shipping option, a payment instrument, or codes without the discount extension. Each is left out and named.
 function ignoredInput(
-  input: Pick<CheckoutInput, "discounts" | "fulfillment" | "payment">,
+  input: Pick<CheckoutInput, "buyer" | "discounts" | "fulfillment" | "payment">,
   context: UcpToolContext,
 ): UcpMessage[] {
   const messages: UcpMessage[] = [];
+  // A continue_url can reach someone other than the buyer, so nothing personal is kept for it to carry: the email is neither stored on the basket nor repeated in a response.
+  if (input.buyer?.email) {
+    messages.push({
+      code: "buyer_not_supported",
+      content: "buyer.email was not kept: the buyer enters their email on the storefront.",
+      path: "$.buyer.email",
+      type: "warning",
+    });
+  }
   if (input.fulfillment !== undefined) {
     messages.push({
       code: "fulfillment_not_supported",
@@ -106,17 +114,15 @@ function ignoredInput(
 }
 
 interface CheckoutView {
-  /** The buyer details this request set, echoed back. They are never read from the basket. */
-  buyer?: { email: string };
   messages?: UcpMessage[];
   status?: "canceled";
 }
 
-// The checkout response. A checkout with lines always asks for the buyer: shipping and payment are entered on the storefront, so its status is `requires_escalation` with a link that opens the basket in the buyer's browser. One without lines is `incomplete` until the platform adds some.
+// The checkout response. A checkout with lines always asks for the buyer: shipping and payment are entered on the storefront, so its status is `requires_escalation` with a link that copies the basket's lines and codes into the buyer's own cart. The basket stays the agent's: what the buyer does after opening the link, an order included, never shows here. One without lines is `incomplete` until the platform adds some.
 async function toCheckout(
   session: BasketSession,
   context: UcpToolContext,
-  { buyer, messages = [], status: terminal }: CheckoutView = {},
+  { messages = [], status: terminal }: CheckoutView = {},
 ): Promise<UcpToolOutcome> {
   const { basket } = session;
   const lines = toUcpLineItems(basket);
@@ -150,7 +156,6 @@ async function toCheckout(
   ];
   return {
     body: {
-      ...(buyer ? { buyer } : {}),
       ...(terminal ? {} : { continue_url: mintContinueUrl(session.sealed, "checkout") }),
       currency: basket.currency || "USD",
       ...(hasDiscounts(context) ? { discounts: toUcpDiscounts(basket) } : {}),
@@ -165,13 +170,6 @@ async function toCheckout(
   };
 }
 
-// The email a request set on the basket, to echo, once SFCC has taken it.
-function acceptedBuyer(email: string | undefined, messages: UcpMessage[]): CheckoutView["buyer"] {
-  return email && !messages.some((message) => message.code === "invalid_email")
-    ? { email }
-    : undefined;
-}
-
 // Starts a checkout. From `cart_id` it is the cart's own basket: the cart's lines and codes are used and the request's are not, and the same cart always gives the same checkout ID. From line items it is a new guest and basket, as `create_cart` makes.
 export async function createCheckout(
   input: z.infer<typeof createCheckoutSchema>,
@@ -184,8 +182,10 @@ export async function createCheckout(
       const sealed = { ...cart.sealed, o: "cart" as const };
       const session = { ...cart, id: seal("checkout", sealed, cart.nonce), sealed };
       const messages = [
-        ...(await setBuyerEmail(session, input.buyer?.email)),
-        ...ignoredInput({ fulfillment: input.fulfillment, payment: input.payment }, context),
+        ...ignoredInput(
+          { buyer: input.buyer, fulfillment: input.fulfillment, payment: input.payment },
+          context,
+        ),
         ...(input.line_items?.length || input.discounts?.codes
           ? [
               {
@@ -197,10 +197,7 @@ export async function createCheckout(
             ]
           : []),
       ];
-      return await toCheckout(session, context, {
-        buyer: acceptedBuyer(input.buyer?.email, messages),
-        messages,
-      });
+      return await toCheckout(session, context, { messages });
     }
 
     const lines = input.line_items ?? [];
@@ -219,14 +216,10 @@ export async function createCheckout(
       ...(hasDiscounts(context) && input.discounts?.codes
         ? await replaceCodes(session, input.discounts.codes)
         : []),
-      ...(await setBuyerEmail(session, input.buyer?.email)),
       ...ignoredInput(input, context),
       ...currencyMessages(input.context, session.basket),
     ];
-    return await toCheckout(session, context, {
-      buyer: acceptedBuyer(input.buyer?.email, messages),
-      messages,
-    });
+    return await toCheckout(session, context, { messages });
   } catch (error) {
     if (error instanceof BasketGoneError) return notFound("Checkout");
     throw error;
@@ -238,7 +231,7 @@ export async function getCheckout(context: UcpToolContext): Promise<UcpToolOutco
   return session ? toCheckout(session, context) : notFound("Checkout");
 }
 
-// Replaces the checkout: its lines become the ones sent, its codes too when `discounts.codes` is sent, and `buyer.email` is set on the basket so the storefront's checkout opens with it. A checkout made from a cart shares the cart's basket, so the cart shows the same change.
+// Replaces the checkout: its lines become the ones sent, and its codes too when `discounts.codes` is sent. A checkout made from a cart shares the cart's basket, so the cart shows the same change.
 export async function updateCheckout(
   input: CheckoutInput,
   context: UcpToolContext,
@@ -251,13 +244,9 @@ export async function updateCheckout(
       ...(hasDiscounts(context) && input.discounts?.codes
         ? await replaceCodes(session, input.discounts.codes)
         : []),
-      ...(await setBuyerEmail(session, input.buyer?.email)),
       ...ignoredInput(input, context),
     ];
-    return await toCheckout(session, context, {
-      buyer: acceptedBuyer(input.buyer?.email, messages),
-      messages,
-    });
+    return await toCheckout(session, context, { messages });
   } catch (error) {
     if (error instanceof BasketGoneError) return notFound("Checkout");
     throw error;

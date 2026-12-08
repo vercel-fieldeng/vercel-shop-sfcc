@@ -53,7 +53,7 @@ function ignoredCodes(input: CartInput, context: UcpToolContext): UcpMessage[] {
   ];
 }
 
-// The cart response: the basket's lines and totals in minor units, the discount extension's object when it was negotiated, a link that opens the cart in the buyer's browser, and when the ID stops working.
+// The cart response: the basket's lines and totals in minor units, the discount extension's object when it was negotiated, a link that copies the cart into the buyer's own, and when the ID stops working.
 function toCart(
   session: BasketSession,
   context: UcpToolContext,

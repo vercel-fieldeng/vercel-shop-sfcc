@@ -56,27 +56,10 @@ export async function getCheckoutData(): Promise<CheckoutData | undefined> {
   if (!basket || !basket.productItems?.length) return undefined;
 
   const currencyCode = basket.currency || "USD";
-  const [methods, customerPrefill] = await Promise.all([
+  const [methods, prefill] = await Promise.all([
     fetchShippingMethods(session.accessToken, basket.basketId),
     getCheckoutPrefill(),
   ]);
-  // A guest's basket can already name the email its order is confirmed to, as one an agent built does.
-  const basketEmail = basket.customerInfo?.email;
-  const prefill =
-    customerPrefill ??
-    (basketEmail
-      ? {
-          address1: "",
-          address2: "",
-          city: "",
-          countryCode: "",
-          email: basketEmail,
-          firstName: "",
-          lastName: "",
-          postalCode: "",
-          stateCode: "",
-        }
-      : undefined);
   return {
     defaultShippingMethodId: methods.defaultShippingMethodId ?? null,
     discounts: toDiscounts(basket, currencyCode),

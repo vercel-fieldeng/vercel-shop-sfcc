@@ -223,7 +223,7 @@ export const UCP_TOOLS: readonly UcpTool[] = [
   defineTool({
     capability: CHECKOUT,
     description:
-      "Start a checkout from a cart's id in cart_id, or from line_items. The response's status is requires_escalation: payment is always made by the buyer in a browser. Give the buyer continue_url, which opens the storefront's checkout with these items and codes and works for 15 minutes. buyer.email is filled in for them.",
+      "Start a checkout from a cart's id in cart_id, or from line_items. The response's status is requires_escalation: payment is always made by the buyer in a browser. Give the buyer continue_url, which works for 15 minutes and copies these items and codes into the buyer's own cart on the storefront's checkout. buyer.email is accepted and not kept; the buyer enters it there. The checkout stays requires_escalation whether or not the buyer orders: this endpoint reports no orders.",
     input: createCheckoutSchema,
     name: "create_checkout",
     payloadKey: "checkout",
@@ -242,7 +242,7 @@ export const UCP_TOOLS: readonly UcpTool[] = [
   defineTool({
     capability: CHECKOUT,
     description:
-      "Replace a checkout's contents: every line it should hold, the codes in discounts.codes, and buyer.email. Shipping address, shipping method, and payment are not taken here; the buyer enters them in the browser.",
+      "Replace a checkout's contents: every line it should hold and the codes in discounts.codes. The buyer's email, shipping address, shipping method, and payment are not taken here; the buyer enters them in the browser.",
     input: updateCheckoutSchema,
     name: "update_checkout",
     payloadKey: "checkout",
@@ -265,7 +265,7 @@ export const UCP_TOOLS: readonly UcpTool[] = [
   defineIdTool({
     capability: CHECKOUT,
     description:
-      "Cancel a checkout. Its basket is deleted, so its id, its continue_url, and a cart it was started from stop working. Takes meta.idempotency-key.",
+      "Cancel a checkout. Its basket is deleted, so its id, its continue_url, and a cart it was started from stop working. A cart the buyer already opened from a link is their own and is not affected. Takes meta.idempotency-key.",
     name: "cancel_checkout",
     requiresIdempotencyKey: true,
     run: cancelCheckout,
