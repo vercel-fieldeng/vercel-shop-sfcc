@@ -1,0 +1,6 @@
+export const SFCC_REQUIRED_ENV = [
+  "SFCC_CLIENT_ID",
+  "SFCC_ORGANIZATIONID",
+  "SFCC_SHORTCODE",
+  "SFCC_SITEID",
+] as const;
