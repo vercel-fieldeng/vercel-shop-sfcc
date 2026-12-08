@@ -77,6 +77,14 @@ async function applyToShopperBasket(
 }
 
 export async function POST(request: Request): Promise<Response> {
+  // A form on another site can post here, and a cross-site post arrives without the shopper's cookies: the route would start a new guest and overwrite the session the shopper had. Only the storefront's own pages change a cart.
+  if (
+    request.headers.get("origin") !== new URL(request.url).origin ||
+    request.headers.get("sec-fetch-site") === "cross-site"
+  ) {
+    return failure("invalid_cart_request", 403);
+  }
+
   const cookieHeader = request.headers.get("cookie");
   const cookieBasketId = readCartCookie(cookieHeader);
 
