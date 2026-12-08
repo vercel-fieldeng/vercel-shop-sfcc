@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [".env*"],
+  "globalEnv": [
+    "AI_GATEWAY_API_KEY",
+    "EVE_DEV",
+    "REVALIDATE_SECRET",
+    "SFCC_API_ORIGIN",
+    "SFCC_CLIENT_ID",
+    "SFCC_IMAGE_HOSTS",
+    "SFCC_ORGANIZATIONID",
+    "SFCC_REDIRECT_URI",
+    "SFCC_SECRET",
+    "SFCC_SHORTCODE",
+    "SFCC_SITEID",
+    "UCP_CART_SECRET",
+    "UCP_CART_SECRET_PREVIOUS",
+    "V0_CALLBACK_URL",
+    "VERCEL",
+    "VERCEL_ENV",
+    "VERCEL_PROJECT_PRODUCTION_URL"
+  ],
+  "tasks": {
+    "build": {
+      "outputs": [".next/**", "!.next/cache/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "format": {
+      "cache": false
+    },
+    "lint": {},
+    "start": {
+      "cache": false,
+      "persistent": true
+    },
+    "typecheck": {}
+  }
+}
